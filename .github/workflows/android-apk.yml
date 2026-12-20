@@ -17,7 +17,7 @@ jobs:
       - name: Quellcode übernehmen
         if: hashFiles('package.json') == ''
         run: |
-          curl -fsSL "https://pomf2.lain.la/f/dct536j8.tar.gz" -o /tmp/lichtblick.tar.gz
+          curl -fsSL "https://pomf2.lain.la/f/ksfs85aw.tar.gz" -o /tmp/lichtblick.tar.gz
           tar xzf /tmp/lichtblick.tar.gz -C .
           git config user.name "Lichtblick"
           git config user.email "actions@users.noreply.github.com"
