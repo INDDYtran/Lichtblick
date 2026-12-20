@@ -14,20 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Quellcode übernehmen
-        if: hashFiles('package.json') == ''
-        run: |
-          curl -fsSL "https://pomf2.lain.la/f/ksfs85aw.tar.gz" -o /tmp/lichtblick.tar.gz
-          tar xzf /tmp/lichtblick.tar.gz -C .
-          git config user.name "Lichtblick"
-          git config user.email "actions@users.noreply.github.com"
-          git add -A
-          git commit -m "Lichtblick hinzufügen"
-          git push
-
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - uses: actions/setup-java@v4
@@ -40,7 +29,7 @@ jobs:
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
           yes | "$SDKMANAGER" --licenses > /dev/null
-          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "build-tools;36.0.0" > /dev/null
 
       - name: Web-App bauen und mit Android synchronisieren
         run: npm ci && npm run android:sync
