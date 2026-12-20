@@ -1,0 +1,60 @@
+name: Android-APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Quellcode übernehmen
+        if: hashFiles('package.json') == ''
+        run: |
+          curl -fsSL "https://pomf2.lain.la/f/dct536j8.tar.gz" -o /tmp/lichtblick.tar.gz
+          tar xzf /tmp/lichtblick.tar.gz -C .
+          git config user.name "Lichtblick"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -m "Lichtblick hinzufügen"
+          git push
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android-SDK-Pakete installieren
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
+          yes | "$SDKMANAGER" --licenses > /dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+
+      - name: Web-App bauen und mit Android synchronisieren
+        run: npm ci && npm run android:sync
+
+      - name: APK bauen
+        run: cd android && ./gradlew assembleDebug --no-daemon
+
+      - name: APK im Release bereitstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Lichtblick.apk
+          if gh release view v1.0 > /dev/null 2>&1; then
+            gh release upload v1.0 Lichtblick.apk --clobber
+          else
+            gh release create v1.0 Lichtblick.apk --title "Lichtblick" --notes "Die App als Android-APK. Herunterladen, auf dem Handy öffnen und installieren."
+          fi
