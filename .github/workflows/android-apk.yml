@@ -34,14 +34,29 @@ jobs:
       - name: Web-App bauen und mit Android synchronisieren
         run: npm ci && npm run android:sync
 
+      - name: Release-Schlüssel laden
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "Secret RELEASE_KEYSTORE_BASE64 fehlt." >&2
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/lichtblick-release.jks"
+
       - name: APK bauen
-        run: cd android && ./gradlew assembleDebug --no-daemon
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/lichtblick-release.jks
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: lichtblick
+          VERSION_CODE: ${{ github.run_number }}
+        run: cd android && ./gradlew assembleRelease --no-daemon
 
       - name: APK im Release bereitstellen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk Lichtblick.apk
+          cp android/app/build/outputs/apk/release/app-release.apk Lichtblick.apk
           if gh release view v1.0 > /dev/null 2>&1; then
             gh release upload v1.0 Lichtblick.apk --clobber
           else
